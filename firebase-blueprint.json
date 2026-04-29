@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Represents a student or a task entry in various lists.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["Hall", "Class", "Office", "Card", "Queue", "Penalty", "DailyTask", "Reminder"] },
+        "order": { "type": "number" },
+        "isHidden": { "type": "boolean" },
+        "deletedAt": { "type": "string" },
+        "parentContact": { "type": "boolean" },
+        "headTeacher": { "type": "boolean" },
+        "photo": { "type": "string" },
+        "thumbprintNotes": { "type": "string" },
+        "teachers": { "type": "string" },
+        "assistant": { "type": "string" },
+        "level": { "type": "string" },
+        "behavior": { "type": "string" },
+        "schedule": { "type": "string" },
+        "time": { "type": "string" },
+        "duration": { "type": "string" },
+        "startDate": { "type": "string" },
+        "deadline": { "type": "string" }
+      },
+      "required": ["id", "name", "category", "order"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application configuration.",
+      "type": "object",
+      "properties": {
+        "fontSize": { "type": "number" },
+        "fontFamily": { "type": "string" },
+        "backgroundImage": { "type": "string" },
+        "columns": { "type": "array" }
+      }
+    },
+    "AppData": {
+      "title": "AppData",
+      "description": "The main monolithic app data storage.",
+      "type": "object",
+      "properties": {
+        "students": { "type": "array", "items": { "$ref": "#/entities/Student" } },
+        "settings": { "$ref": "#/entities/AppSettings" },
+        "attendance": { "type": "object" },
+        "dailyTasks": { "type": "object" },
+        "dpssTopics": { "type": "array" },
+        "systemLocked": { "type": "boolean" },
+        "moduleLocks": { "type": "object" },
+        "idCounters": { "type": "object" },
+        "schoolLogo": { "type": "string" },
+        "staffDirectory": { "type": "object" },
+        "updatedAt": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "portal/data": {
+      "schema": { "$ref": "#/entities/AppData" },
+      "description": "Main document storing the entire application state."
+    }
+  }
+}

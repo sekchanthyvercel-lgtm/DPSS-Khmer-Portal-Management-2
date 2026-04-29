@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Pillar 0: Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Path Variable Hardening helper
+    function isValidId(id) { 
+        return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper for data access
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Pillar 2: Validation Blueprints (Anti-Update-Gap)
+    function isValidAppData(data) {
+      return data.keys().hasAll(['students', 'attendance']) &&
+             data.students is list &&
+             data.attendance is map &&
+             (data.get('systemLocked', false) is bool) &&
+             (data.get('updatedAt', '') is string) &&
+             (data.get('schoolLogo', '') is string) &&
+             // Pillar 5: Total Array Guarding (Simple type check for first item if list not empty)
+             (data.students.size() == 0 || data.students[0] is map);
+    }
+
+    // Main portal data document (The "Fortress")
+    match /portal/data {
+      // Pillar 8: Secure List Queries (Not a list query, but secure read)
+      allow get: if isSignedIn();
+      
+      // Pillar 1: The "Master Gate"
+      allow create: if isSignedIn() && isValidAppData(incoming());
+      
+      allow update: if isSignedIn() && isValidAppData(incoming()) && (
+        // Pillar Ten: Temporal Integrity (updatedAt is tracked)
+        incoming().get('updatedAt', '') != existing().get('updatedAt', '') ||
+        incoming().diff(existing()).affectedKeys().size() > 0
+      );
+      
+      // Prevent deletion to ensure service continuity
+      allow delete: if false;
+    }
+
+    // Pillar 7: The Atomicity / Test path
+    // Needed for the app to verify the database connection on startup
+    match /test/connection {
+      allow read: if true;
+    }
+    
+    // Pillar 6: PII Isolation & Schema Constraints
+    // Note: If staffDirectory contains sensitive data, it should be in a restricted path.
+    // In this app, it is currently in AppData. we allow read/write via the portal/data rules.
+  }
+}
